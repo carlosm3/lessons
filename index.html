@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#101214" media="(prefers-color-scheme: dark)">
+<title>Spanish</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+
+<!-- Icon sprite -->
+<svg class="sprite" width="0" height="0" aria-hidden="true">
+  <defs>
+    <!-- Controls: 24 px grid, 2 px stroke. Edge glyphs keep their ink between 4 and 20 (see --optical). -->
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M5.5 5.5l13 13M18.5 5.5l-13 13"/></symbol>
+    <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></symbol>
+    <symbol id="i-chevron-up" viewBox="0 0 24 24"><path d="M5 15l7-7 7 7"/></symbol>
+    <symbol id="i-offline" viewBox="0 0 24 24"><path d="M3 3l18 18"/><path d="M6.3 6.6A6.5 6.5 0 0 0 8.5 19H17a4.5 4.5 0 0 0 1.6-.3"/><path d="M21.2 16.2A4.5 4.5 0 0 0 17 10h-1.3a6.5 6.5 0 0 0-5.6-4.3"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" d="M9.5 6.5v11l8.5-5.5z"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><rect x="6" y="5" width="4.5" height="14" rx="1" fill="currentColor" stroke="none"/><rect x="13.5" y="5" width="4.5" height="14" rx="1" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-previous" viewBox="0 0 24 24"><path fill="currentColor" d="M19 7v10l-9-5z"/><path d="M5 6v12"/></symbol>
+    <symbol id="i-next" viewBox="0 0 24 24"><path fill="currentColor" d="M5 7v10l9-5z"/><path d="M19 6v12"/></symbol>
+    <!-- Skip: 44 px grid, 2 px stroke -->
+    <symbol id="i-back-10" viewBox="0 0 44 44"><path d="M8.58 15.75A15.5 15.5 0 1 0 22 8M27 3l-5 5 5 5"/><text class="skip-label" x="22" y="28.75">10</text></symbol>
+    <symbol id="i-forward-10" viewBox="0 0 44 44"><path d="M35.42 15.75A15.5 15.5 0 1 1 22 8M17 3l5 5-5 5"/><text class="skip-label" x="22" y="28.75">10</text></symbol>
+    <!-- Status marks: 16 px grid, 1.5 px stroke -->
+    <symbol id="i-done" viewBox="0 0 16 16"><path d="M3 8.5L6.5 12 13 4.5"/></symbol>
+    <symbol id="i-saved" viewBox="0 0 16 16"><circle cx="8" cy="8" r="8" fill="currentColor" stroke="none"/><path style="stroke:var(--color-bg)" d="M8 4.25v7M5 8.5l3 3 3-3"/></symbol>
+    <symbol id="i-download" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7.25"/><path d="M8 4.25v7M5 8.5l3 3 3-3"/></symbol>
+    <symbol id="i-pie" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.25"/><circle class="pie__value" cx="8" cy="8" r="3" transform="rotate(-90 8 8)"/></symbol>
+    <symbol id="i-ring" viewBox="0 0 16 16"><circle class="ring__track" cx="8" cy="8" r="7"/><circle class="ring__value" cx="8" cy="8" r="7" transform="rotate(-90 8 8)"/></symbol>
+  </defs>
+</svg>
+
+<div class="app">
+
+  <!-- Player: a layer over everything below. It comes first so the style sheet can put what it covers out of reach. -->
+  <section class="sheet" id="player" aria-label="Player" hidden>
+    <header class="app-bar">
+      <button class="icon-button" id="player-close" type="button" aria-label="Back to lessons"><svg class="icon" aria-hidden="true"><use href="#i-chevron-down"/></svg></button>
+    </header>
+    <div class="player">
+      <p class="player__level" id="player-level"></p>
+      <!-- Text such as: Unit 7 <span>of 30</span> -->
+      <h2 class="player__title" id="player-title"></h2>
+
+      <input class="scrubber" id="scrubber" type="range" min="0" max="0" step="1" value="0" aria-label="Position">
+      <div class="times"><span id="elapsed">0:00</span><span class="times__remaining" id="remaining"></span></div>
+
+      <div class="transport">
+        <button id="back10" type="button" aria-label="Back 10 seconds"><svg class="icon icon--skip" aria-hidden="true"><use href="#i-back-10"/></svg></button>
+        <!-- The glyph is #i-play or #i-pause -->
+        <button id="play" type="button" aria-label="Play"><span class="play play--large"><svg class="icon icon--pause" aria-hidden="true"><use href="#i-play"/></svg></span></button>
+        <button id="fwd10" type="button" aria-label="Forward 10 seconds"><svg class="icon icon--skip" aria-hidden="true"><use href="#i-forward-10"/></svg></button>
+      </div>
+
+      <!-- The neighbour's title goes in the span, beside the glyph -->
+      <div class="lesson-nav">
+        <button id="prev" type="button"><svg class="icon" aria-hidden="true"><use href="#i-previous"/></svg><span id="prev-title"></span></button>
+        <button id="next" type="button"><span id="next-title"></span><svg class="icon" aria-hidden="true"><use href="#i-next"/></svg></button>
+      </div>
+    </div>
+  </section>
+
+  <header class="app-bar">
+    <h1 class="app-bar__title">Spanish</h1>
+    <p class="offline" id="offline" hidden><svg class="icon" aria-hidden="true"><use href="#i-offline"/></svg>Offline</p>
+  </header>
+
+  <aside class="banner" id="install" hidden>
+    <div class="banner__text">
+      <p class="banner__title">Add to Home screen</p>
+      <p class="banner__body">Opens like an app, works offline</p>
+    </div>
+    <button class="button" id="install-add" type="button">Add</button>
+    <button class="icon-button" id="install-dismiss" type="button" aria-label="Dismiss"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+  </aside>
+
+  <!-- One tab per level in lessons.json: <button class="tab" type="button" role="tab" data-level="1" aria-selected="true">1</button> -->
+  <nav class="tabs" aria-label="Level">
+    <span class="tabs__label">Level</span>
+    <div class="tabs__list" id="levels" role="tablist"></div>
+  </nav>
+
+  <main class="scroll">
+    <!-- Meters take their width from the custom property --value, a percentage -->
+    <section class="summary">
+      <div class="summary__head">
+        <div>
+          <p class="summary__title" id="summary-title"></p>
+          <p class="summary__meta" id="summary-detail"></p>
+        </div>
+        <button class="button" id="cancel-download" type="button" hidden>Cancel</button>
+      </div>
+      <div class="meter" id="level-meter" role="progressbar" aria-label="Download" aria-valuemin="0" aria-valuemax="100" hidden><span></span></div>
+      <div class="summary__action">
+        <button class="button" id="download-level" type="button" hidden></button>
+        <span class="summary__hint" id="download-note"></span>
+      </div>
+    </section>
+
+    <ol class="lessons" id="lessons"></ol>
+  </main>
+
+  <footer class="dock" id="dock" hidden>
+    <div class="meter" id="dock-meter"><span></span></div>
+    <button class="dock__open" id="dock-open" type="button">
+      <svg class="icon" aria-hidden="true"><use href="#i-chevron-up"/></svg>
+      <span class="dock__text">
+        <span class="visually-hidden">Open player.</span>
+        <span class="dock__title" id="dock-title"></span>
+        <span class="dock__meta" id="dock-detail"></span>
+      </span>
+    </button>
+    <!-- The glyph is #i-play or #i-pause -->
+    <button class="play" id="dock-play" type="button" aria-label="Play"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg></button>
+  </footer>
+
+  <p class="toast" id="toast" role="status" hidden></p>
+
+  <dialog class="dialog" id="remove-dialog" aria-labelledby="remove-text">
+    <form method="dialog">
+      <p id="remove-text">Remove this unit from this phone?</p>
+      <div class="dialog__actions">
+        <button class="button" id="remove-cancel" value="cancel">Cancel</button>
+        <button class="button" id="remove-confirm" value="remove">Remove</button>
+      </div>
+    </form>
+  </dialog>
+
+  <audio id="audio" preload="auto"></audio>
+</div>
+
+<!-- A lesson row. On the li: lesson--current (with aria-current="true"), lesson--not-saved, lesson--queued,
+     lesson--downloading, lesson--done. Marks are sprite glyphs, each as
+     <svg class="icon icon--small" aria-hidden="true"><use href="#i-…"/></svg>
+     before the words in .lesson__meta: #i-done when done, #i-pie when part heard (--fraction, 0 to 1);
+     inside .lesson__storage: #i-saved, #i-download, or #i-ring while downloading (--fraction). An empty
+     .lesson__storage takes no room. -->
+<template id="lesson-row">
+  <li class="lesson" data-id="">
+    <button class="lesson__main" type="button"><span class="lesson__title"></span><span class="lesson__meta"></span></button>
+    <button class="lesson__storage" type="button"></button>
+  </li>
+</template>
+
+</body>
+</html>

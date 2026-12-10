@@ -1,0 +1,546 @@
+/* ------------------------------------------------------------------
+   Tokens
+   ------------------------------------------------------------------ */
+:root {
+  /* Colour: neutrals plus one accent. The accent marks the primary
+     action and whatever is current or in progress. Nothing else. */
+  --color-bg: #FFFFFF;
+  --color-bg-subtle: #F1F2F4;      /* install prompt, docked player */
+  --color-text: #14171A;
+  --color-text-2: #4A5159;         /* secondary text, 8:1 on bg */
+  --color-text-3: #6A7179;         /* lessons that are not on the phone, 5:1 on bg */
+  --color-line: #DDE0E4;           /* hairlines */
+  --color-track: #B4BAC2;          /* unfilled part of a meter; dark enough to survive sunlight */
+  --color-line-strong: #848B93;    /* control outlines, 3:1 on bg and on bg-subtle */
+  --color-accent: #1A54C8;         /* 6.7:1 on bg */
+  --color-on-accent: #FFFFFF;
+  --color-scrim: rgb(0 0 0 / .5);  /* behind the remove dialog; the same in both themes */
+
+  /* Type: four sizes, each with a fixed line height; three weights. */
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --text-label: 15px;    --leading-label: 20px;
+  --text-body: 17px;     --leading-body: 24px;
+  --text-title: 20px;    --leading-title: 28px;
+  --text-display: 28px;  --leading-display: 36px;
+  --weight-regular: 400;
+  --weight-medium: 500;            /* buttons and section headlines */
+  --weight-strong: 600;            /* the screen title and the current lesson */
+
+  /* Spacing: multiples of 4. The number is the multiple. */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-10: 40px;
+  --keyline: var(--space-4);       /* left and right page margin */
+
+  /* Radii: one for bars, one for controls. Round buttons are circles. */
+  --radius-bar: 2px;
+  --radius-control: 8px;
+
+  /* Sizes */
+  --target: 48px;                  /* minimum touch target */
+  --control: 40px;                 /* drawn height of a text button; its target is still 48 px */
+  --hairline: 1px;
+  --track: 4px;                    /* thickness of every meter */
+  --bar-height: 56px;
+  --row-height: 60px;
+  --transport-height: 88px;
+  --play-large: 72px;
+  --thumb: 16px;
+  --indicator: 2px;                /* selected-tab underline */
+
+  /* Icons: 24 px for controls, 16 px for status marks. */
+  --icon: 24px;
+  --icon-stroke: 2;
+  --icon-small: 16px;
+  --icon-small-stroke: 1.5;
+  --icon-skip: 44px;               /* drawn on its own 44 px grid, so the stroke stays 2 px */
+  --optical: 4px;                  /* a 24 px glyph's ink starts 4 px inside its box; edge icons are pulled out by this much */
+
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+
+  color-scheme: light dark;
+}
+
+/* Dark theme: a token override only. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-bg: #101214;
+    --color-bg-subtle: #1B1E22;
+    --color-text: #ECEEF1;
+    --color-text-2: #A8AFB8;
+    --color-text-3: #848C95;
+    --color-line: #2C3036;
+    --color-track: #4C535C;
+    --color-line-strong: #6E757E;
+    --color-accent: #9BB8FF;
+    --color-on-accent: #0C1A3A;
+  }
+}
+
+/* ------------------------------------------------------------------
+   Base
+   ------------------------------------------------------------------ */
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; touch-action: manipulation; overscroll-behavior: none; }
+body { margin: 0; overflow: hidden; background: var(--color-bg); }
+h1, h2, p, ul, ol, figure { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+button { font: inherit; color: inherit; text-align: inherit; background: none; border: 0; border-radius: 0; margin: 0; padding: 0; }
+
+/* The app fills the screen. Its bars stay put and only the middle
+   scrolls, so the page itself never does. */
+.app {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+  padding-top: var(--safe-top);
+  overflow: hidden;
+  font-family: var(--font);
+  font-size: var(--text-body);
+  line-height: var(--leading-body);
+  font-weight: var(--weight-regular);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text);
+  background: var(--color-bg);
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Hairlines: one technique everywhere. A rule drawn on the top edge of
+   the element, so it never takes a pixel from the layout. */
+.lessons, .lesson, .dock { position: relative; }
+.lessons::before,
+.lesson + .lesson::before,
+.dock::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: var(--rule-inset, 0px);
+  height: var(--hairline);
+  background: var(--color-line);
+}
+
+/* ------------------------------------------------------------------
+   Icons. One family: round caps and joins. Controls are drawn on a
+   24 px grid with a 2 px stroke; status marks on a 16 px grid with a
+   1.5 px stroke. Transport glyphs are solid.
+   ------------------------------------------------------------------ */
+.sprite { position: absolute; width: 0; height: 0; }
+
+.icon {
+  display: block;
+  flex: none;
+  width: var(--icon);
+  height: var(--icon);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: var(--icon-stroke);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.icon--small { width: var(--icon-small); height: var(--icon-small); stroke-width: var(--icon-small-stroke); }
+.icon--skip { width: var(--icon-skip); height: var(--icon-skip); }
+.icon--pause,
+.play--large .icon { width: calc(var(--play-large) / 2); height: calc(var(--play-large) / 2); }   /* play and pause are the same size in the large button */
+
+.icon-button {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--target);
+  height: var(--target);
+}
+
+/* ------------------------------------------------------------------
+   Button. One style: a neutral outline.
+   ------------------------------------------------------------------ */
+.button {
+  position: relative;
+  flex: none;
+  height: var(--control);
+  padding: 0 var(--space-4);
+  border: var(--hairline) solid var(--color-line-strong);
+  border-radius: var(--radius-control);
+  font-size: var(--text-label);
+  line-height: var(--leading-label);
+  font-weight: var(--weight-medium);
+  white-space: nowrap;
+}
+.button::after { content: ""; position: absolute; inset: calc(-1 * var(--space-1) - var(--hairline)) calc(-1 * var(--hairline)); }   /* extends the target to 48 px */
+.button:disabled { color: var(--color-text-3); }   /* the outline keeps its contrast so the shape survives outdoors */
+
+/* ------------------------------------------------------------------
+   Meter. The one linear progress component: level download and docked
+   player. Set --value (a percentage) on it or on an ancestor. The
+   scrubber draws the same bar from a native range input.
+   ------------------------------------------------------------------ */
+.meter {
+  height: var(--track);
+  border-radius: var(--radius-bar);
+  background: var(--color-track);
+  overflow: hidden;
+}
+.meter > span {
+  display: block;
+  width: var(--value, 0%);
+  height: 100%;
+  border-radius: var(--radius-bar);
+  background: var(--color-accent);
+}
+
+/* Circular status marks, driven by --fraction (0 to 1). */
+.ring__track { stroke: var(--color-track); stroke-width: 2; }
+.ring__value { stroke: var(--color-accent); stroke-width: 2; stroke-linecap: butt; stroke-dasharray: calc(43.98px * var(--fraction, 0)) 43.98px; }   /* r 7, circumference 43.98 */
+.pie__value { stroke-width: 6; stroke-linecap: butt; stroke-dasharray: calc(18.85px * var(--fraction, 0)) 18.85px; }   /* a wedge: r 3, stroke 6, circumference 18.85 */
+.skip-label { font-size: var(--text-label); font-weight: var(--weight-strong); font-variant-numeric: proportional-nums; text-anchor: middle; fill: currentColor; stroke: none; }
+
+/* ------------------------------------------------------------------
+   Top app bar
+   ------------------------------------------------------------------ */
+.app-bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: var(--bar-height);
+  padding: 0 var(--keyline);
+}
+.app-bar__title { font-size: var(--text-title); line-height: var(--leading-title); font-weight: var(--weight-strong); }
+.app-bar > .icon-button:first-child { margin-left: calc(-1 * (var(--space-3) + var(--optical))); }   /* glyph, not box, on the keyline */
+
+/* One mark serves both screens: it sits in the home bar and shows
+   through the player, whose bar has the same height and keyline. */
+.offline {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-label);
+  line-height: var(--leading-label);
+  color: var(--color-text-2);
+}
+
+/* ------------------------------------------------------------------
+   Install prompt
+   ------------------------------------------------------------------ */
+.banner {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: calc(var(--target) + var(--space-4));
+  padding-left: var(--keyline);
+  background: var(--color-bg-subtle);
+}
+.banner__text { flex: 1; min-width: 0; font-size: var(--text-label); line-height: var(--leading-label); }
+.banner__title { font-weight: var(--weight-medium); }
+.banner__body { color: var(--color-text-2); }
+.banner .icon-button { margin-left: calc(-1 * var(--space-3)); color: var(--color-text-2); }
+
+/* ------------------------------------------------------------------
+   Level tabs
+   ------------------------------------------------------------------ */
+.tabs {
+  flex: none;
+  display: flex;
+  align-items: stretch;
+  height: var(--target);
+  padding-left: var(--keyline);
+  color: var(--color-text-2);
+}
+.tabs__label { align-self: center; margin-right: var(--space-4); }
+.tabs__list { flex: none; display: flex; margin-left: auto; }   /* the last tab centres on the trailing column of the rows below */
+.tab { flex: none; position: relative; display: grid; place-items: center; width: var(--target); }
+.tab[aria-selected="true"] { color: var(--color-text); font-weight: var(--weight-strong); }
+.tab[aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: calc(2 * var(--keyline));
+  height: var(--indicator);
+  margin-left: calc(-1 * var(--keyline));
+  background: var(--color-accent);
+}
+
+/* ------------------------------------------------------------------
+   The part that scrolls: the level summary and the lesson list. The
+   rule under the tabs belongs to this box, not to the summary, so it
+   stays when the summary scrolls away.
+   ------------------------------------------------------------------ */
+.scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  isolation: isolate;
+  padding-bottom: var(--safe-bottom);   /* no docked player: the list clears the gesture area itself */
+}
+.scroll:has(~ .dock:not([hidden])) { padding-bottom: 0; }
+.scroll::before {
+  content: "";
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: block;
+  height: var(--hairline);
+  margin-bottom: calc(-1 * var(--hairline));
+  background: var(--color-line);
+}
+
+/* ------------------------------------------------------------------
+   Level summary. Two states of one block: a download is running, or
+   it is not.
+   ------------------------------------------------------------------ */
+.summary { padding: var(--space-4) var(--keyline) var(--space-5); }
+.summary__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); min-height: calc(var(--leading-body) + var(--leading-label)); }
+.summary__title { font-weight: var(--weight-medium); }
+.summary__meta,
+.summary__hint { font-size: var(--text-label); line-height: var(--leading-label); color: var(--color-text-2); }
+.summary__hint:empty { display: none; }
+.summary > .meter,
+.summary__action > * { margin-top: var(--space-4); }   /* on the children, so the block takes no room when both are hidden */
+.summary__action { display: flex; align-items: center; gap: var(--space-4); }
+
+/* ------------------------------------------------------------------
+   Lesson list. A row is two buttons: the lesson itself, and the
+   trailing mark that says whether it is on this phone.
+   ------------------------------------------------------------------ */
+.lesson {
+  --rule-inset: var(--keyline);
+  display: flex;
+  align-items: stretch;
+  height: var(--row-height);
+}
+.lesson__main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding-left: var(--keyline);
+}
+.lesson__title { display: block; white-space: nowrap; }
+.lesson__meta {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--text-label);
+  line-height: var(--leading-label);
+  color: var(--color-text-2);
+  white-space: nowrap;
+}
+.lesson__storage {   /* trailing mark: is it on this phone. A 16 px glyph centred in a 48 px column, so its right edge is on the keyline */
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--target);
+  color: var(--color-text-3);
+}
+.lesson__storage:empty { display: none; }
+
+/* States. Each one differs in wording and shape, not only in tone.
+   lesson--queued and lesson--done change nothing here: the words, and
+   the mark beside them, already say it. */
+.lesson--not-saved .lesson__title,
+.lesson--not-saved .lesson__meta { color: var(--color-text-3); }
+.lesson--downloading .lesson__meta { color: var(--color-text-2); }
+.lesson--current .lesson__title { font-weight: var(--weight-strong); color: var(--color-accent); }
+.lesson--current .lesson__meta { color: var(--color-text); }
+.lesson--current .lesson__meta .icon { color: var(--color-accent); }
+
+/* ------------------------------------------------------------------
+   Docked player
+   ------------------------------------------------------------------ */
+.dock {
+  flex: none;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: var(--space-3) var(--space-4);
+  padding: var(--space-3) var(--keyline) calc(var(--space-3) + var(--safe-bottom));
+  background: var(--color-bg-subtle);
+}
+.dock > .meter { grid-column: 1 / -1; }   /* inside the bar, between the keylines, so it cannot be read as part of the last row */
+.dock__open { display: flex; align-items: center; min-width: 0; height: var(--target); }
+.dock__open .icon { margin: 0 calc(var(--space-4) + var(--optical)) 0 calc(-1 * var(--optical)); color: var(--color-text-2); }
+.dock__text { display: block; min-width: 0; }
+.dock__title { display: block; font-weight: var(--weight-strong); }
+.dock__meta { display: block; font-size: var(--text-label); line-height: var(--leading-label); color: var(--color-text-2); }
+
+.play {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--target);
+  height: var(--target);
+  border-radius: 50%;
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+.play::after { content: ""; position: absolute; inset: calc(-1 * var(--space-2)); }   /* 64 px target */
+.play--large { width: var(--play-large); height: var(--play-large); }
+
+/* ------------------------------------------------------------------
+   Full player. A layer over the whole app. Reading at the top, hands
+   at the bottom, nothing in between.
+   ------------------------------------------------------------------ */
+.sheet {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  padding-top: var(--safe-top);
+  background: var(--color-bg);
+}
+/* What the player covers is out of reach, not just out of sight. */
+.sheet:not([hidden]) ~ :is(.app-bar, .banner, .tabs, .scroll, .dock) { visibility: hidden; }
+.sheet:not([hidden]) ~ .app-bar .offline { visibility: visible; }
+
+.player {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 0 var(--keyline) calc(var(--space-10) + var(--safe-bottom));
+  overflow-y: auto;   /* a screen too short for the controls scrolls them; it never squeezes them */
+}
+.player > * { flex: none; }
+.player__level { margin-top: var(--space-2); font-size: var(--text-label); line-height: var(--leading-label); color: var(--color-text-2); }
+.player__title { font-size: var(--text-display); line-height: var(--leading-display); font-weight: var(--weight-strong); }
+.player__title span { font-weight: var(--weight-regular); color: var(--color-text-3); }
+
+/* Scrubber: a native range input drawn as the meter with a 16 px thumb.
+   The bar itself is the filled colour. The thumb paints the unfilled
+   part to its right with a border image that reaches past its own box,
+   and the input clips that to its width. So the fill follows the value
+   with no script, also while the thumb is being dragged. */
+.scrubber {
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  flex: none;
+  width: 100%;
+  height: var(--target);
+  margin: auto 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  overflow: hidden;
+}
+.scrubber::-webkit-slider-runnable-track {
+  height: var(--track);
+  border-radius: var(--radius-bar);
+  background: var(--color-accent);
+}
+.scrubber::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: var(--thumb);
+  height: var(--thumb);
+  margin-top: calc((var(--track) - var(--thumb)) / 2);
+  border-radius: 50%;
+  background: var(--color-accent);
+  border-image: linear-gradient(90deg, transparent 50%, var(--color-track) 0) 0 1 / calc(50% - var(--track) / 2) 100vw / 0 100vw;
+}
+.scrubber::-moz-range-track { height: var(--track); border-radius: var(--radius-bar); background: var(--color-track); }
+.scrubber::-moz-range-progress { height: var(--track); border-radius: var(--radius-bar); background: var(--color-accent); }
+.scrubber::-moz-range-thumb { width: var(--thumb); height: var(--thumb); border: 0; border-radius: 50%; background: var(--color-accent); }
+
+.times {
+  display: flex;
+  justify-content: space-between;
+  margin-top: calc(-1 * var(--space-2));
+  font-size: var(--text-label);
+  line-height: var(--leading-label);
+}
+.times__remaining { color: var(--color-text-2); }
+
+/* Back 10, play or pause, forward 10: each target is a third of the width. */
+.transport {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  height: var(--transport-height);
+  margin-top: var(--space-4);
+}
+.transport > button { display: grid; place-items: center; }
+
+/* Changing lesson is rare and disruptive, so it sits apart from the
+   controls used every few seconds and names where it goes. */
+.lesson-nav {
+  display: flex;
+  justify-content: space-between;
+  margin: var(--space-4) calc(-1 * (var(--space-3) + var(--optical))) 0;   /* glyphs, not boxes, on the keyline */
+}
+.lesson-nav > button {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: var(--target);
+  padding: 0 var(--space-3);
+  font-size: var(--text-label);
+  line-height: var(--leading-label);
+  color: var(--color-text-2);
+}
+.lesson-nav > button:last-child { margin-left: auto; }   /* stays on the right when the other one is hidden */
+.lesson-nav > button:disabled { color: var(--color-text-3); }
+
+/* ------------------------------------------------------------------
+   Remove dialog. Not in the mockup; built from the same parts.
+   ------------------------------------------------------------------ */
+.dialog {
+  width: calc(100% - 2 * var(--keyline));
+  max-width: calc(8 * var(--space-10));
+  padding: var(--space-5) var(--space-5) var(--space-4);
+  border: var(--hairline) solid var(--color-line);
+  border-radius: var(--radius-control);
+  color: var(--color-text);
+  background: var(--color-bg);
+}
+.dialog::backdrop { background: var(--color-scrim, rgb(0 0 0 / .5)); }
+.dialog__actions { display: flex; justify-content: flex-end; gap: var(--space-2); margin-top: var(--space-5); }
+
+/* ------------------------------------------------------------------
+   Message line. Not in the mockup; built from the same parts. It
+   floats over the list, above the docked player when there is one,
+   and above the controls when the player is open.
+   ------------------------------------------------------------------ */
+.toast {
+  --dock-height: calc(var(--target) + var(--track) + 3 * var(--space-3) + var(--safe-bottom));
+  --controls-height: calc(2 * var(--target) + var(--transport-height) + var(--leading-label) - var(--space-2) + 2 * var(--space-4) + var(--space-10) + var(--safe-bottom));   /* scrubber down to the bottom edge */
+  position: absolute;
+  z-index: 3;
+  right: var(--keyline);
+  bottom: calc(var(--space-4) + var(--safe-bottom));
+  left: var(--keyline);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-control);
+  font-size: var(--text-label);
+  line-height: var(--leading-label);
+  color: var(--color-bg);
+  background: var(--color-text);
+}
+.dock:not([hidden]) ~ .toast { bottom: calc(var(--dock-height) + var(--space-4)); }
+.sheet:not([hidden]) ~ .toast { bottom: calc(var(--controls-height) + var(--space-4)); }
